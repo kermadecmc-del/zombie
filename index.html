@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111714">
+  <meta name="description" content="A tiny first-person zombie survival game.">
+  <title>Dead End — Zombie Shooter</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Dead End home"><span class="brand-mark">✦</span> DEAD END</a>
+      <div class="top-stats"><span>LEVEL <b id="level">1</b></span><span>FLOOR <b id="floor">1 / 3</b></span><span>COINS <b id="coins">0</b></span><span>LIVES <b id="lives">3</b></span></div>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound" title="Toggle sound">♪</button>
+    </header>
+    <section class="stage-wrap">
+      <canvas id="game" width="960" height="600" tabindex="0" aria-label="First-person zombie shooter. Move with W A S D or arrow keys; aim with the mouse."></canvas>
+      <div class="hud"><div class="hud-left"><div class="objective"><span class="live-dot"></span><span id="objective">CLEAR THE AREA</span></div><div id="stairGuide" class="stair-guide">STAIRS �</div><aside class="local-card" aria-live="polite"><div class="local-heading">YOUR LOCAL AREA</div><div id="localPlace" class="local-place">Finding your location…</div><div class="local-details"><span id="localWeather">Checking local weather</span><span id="localTime">--:--</span></div></aside></div><div class="hud-actions"><button id="viewBtn" class="hud-button" type="button">SIDE VIEW</button><div class="ammo"><span id="ammo">12 / 12</span><small>AMMO</small></div></div></div>
+      <canvas id="sideView" class="side-view hidden" width="280" height="150" aria-label="Side view of the player and nearby enemies"></canvas>
+      <div class="crosshair"><i></i><i></i><i></i><i></i></div>
+      <div id="overlay" class="overlay">
+        <div class="panel">
+          <div class="eyebrow">A SMALL SURVIVAL GAME</div>
+          <h1 id="overlayTitle">THE DEAD<br><em>ARE WALKING.</em></h1>
+          <p id="overlayText">Search all three floors of the abandoned building. Clear each wave, collect coins, and hold on for one more level.</p>
+          <div id="shop" class="shop hidden"></div>
+          <button id="startBtn" class="primary-btn">START RUN <span>→</span></button>
+          <div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>MOUSE</kbd> AIM</span><span><kbd>CLICK</kbd> FIRE</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>E</kbd> CACHE / UP</span><span><kbd>Q</kbd> DOWN</span><span><kbd>V</kbd> SIDE VIEW</span><span><kbd>R</kbd> RELOAD</span></div>
+        </div>
+      </div>
+      <div id="hitFlash" class="hit-flash"></div>
+      <div id="toast" class="toast"></div>
+    </section>
+    <footer><span>KEEP MOVING. KEEP BREATHING.</span><span id="best">BEST LEVEL&nbsp; 1</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
