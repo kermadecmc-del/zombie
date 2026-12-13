@@ -93,6 +93,12 @@
     }
     ctx.putImageData(floorPixels,0,ceilingHeight);
   }
+  function drawVoxelCube(cx,top,width,height,depth,front,side,topColor){
+    const dx=depth*.58,dy=depth*.28,left=cx-width/2,right=cx+width/2;
+    ctx.fillStyle=topColor;ctx.beginPath();ctx.moveTo(left,top+dy);ctx.lineTo(left+dx,top);ctx.lineTo(right+dx,top);ctx.lineTo(right,top+dy);ctx.closePath();ctx.fill();
+    ctx.fillStyle=front;ctx.fillRect(left,top+dy,width,height);
+    ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(right,top+dy);ctx.lineTo(right+dx,top);ctx.lineTo(right+dx,top+height);ctx.lineTo(right,top+height);ctx.closePath();ctx.fill();
+  }
   function drawSideView(){if(!state.sideView)return;const c=ui.sideView, g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#263743');bg.addColorStop(1,'#131a1b');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle='rgba(205,224,225,.12)';for(let i=0;i<6;i++)g.fillRect(i*52+8,20,25,54);g.fillStyle='#4a4334';g.fillRect(0,112,w,38);g.fillStyle='#94805b';g.fillRect(0,110,w,3);g.fillStyle='#d5f36a';g.beginPath();g.ellipse(54,75,12,13,0,0,Math.PI*2);g.fill();g.fillStyle='#52664d';g.fillRect(44,88,20,21);g.fillStyle='#25251f';g.fillRect(45,106,8,12);g.fillRect(56,106,8,12);g.fillStyle='#c0aa77';g.fillRect(60,91,19,5);g.fillStyle='#151a18';g.fillRect(76,90,11,3);let n=0;for(const z of state.zombies){if(z.hp<=0||z.floor!==state.floor)continue;const forward=(z.x-player.x)*Math.cos(state.angle)+(z.y-player.y)*Math.sin(state.angle);if(forward<0)continue;const x=Math.max(100,Math.min(w-20,96+forward*24));g.fillStyle=z.hit?'#f08378':'#c9434a';g.fillRect(x-7,79,14,17);g.fillRect(x-6,68,12,13);g.fillStyle='#ed7777';g.fillRect(x-9,69,4,10);g.fillRect(x+5,69,4,10);g.fillStyle='#f39a91';g.fillRect(x+6,71,2,6);g.fillStyle='#a82e39';g.fillRect(x-6,95,4,10);g.fillRect(x+2,95,4,10);g.fillStyle='#f4d9d2';g.fillRect(x-6,104,4,2);g.fillRect(x+2,104,4,2);g.fillStyle='#879e2d';g.fillRect(x-6,66,12,3);g.fillStyle='#a8bd3d';g.fillRect(x-4,63,4,4);g.fillRect(x+1,62,4,5);g.fillStyle='#17191a';g.fillRect(x-4,72,2,2);g.fillStyle='#fff5e9';g.fillRect(x-4,72,1,1);g.fillStyle='#ed706f';g.fillRect(x-1,76,5,8);g.fillStyle='#f58a82';g.fillRect(x,78,5,3);g.fillRect(x+2,82,5,3);g.fillStyle='#b8323d';g.fillRect(x+6,84,2,2);n++;}g.fillStyle='#d5f36a';g.font='10px monospace';g.fillText(`SIDE CAMERA - FLOOR ${state.floor+1}`,10,14);}  function render(){
     const sky=ctx.createLinearGradient(0,0,0,H/2);sky.addColorStop(0,'#5d5839');sky.addColorStop(.62,'#777047');sky.addColorStop(1,'#928653');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);drawCeiling();
     drawWorldFloor();
@@ -131,18 +137,17 @@
       ctx.save();ctx.translate(sx,sy);ctx.scale(z.hit?1.08:1,1);
       const hide=z.hit?'#f08378':'#c9434a',mid=z.hit?'#ff9b8c':'#e45a5e',light='#f27b76',dark='#a82e39';
       // Short square legs and chunky hooves.
-      ctx.fillStyle=dark;ctx.fillRect(-w*.31,-h*.31,w*.23,h*.29);ctx.fillRect(w*.08,-h*.31,w*.23,h*.29);
-      ctx.fillStyle=mid;ctx.fillRect(-w*.34,-h*.34,w*.22,h*.29);ctx.fillRect(w*.12,-h*.34,w*.22,h*.29);
+      drawVoxelCube(-w*.2,-h*.34,w*.22,h*.29,w*.1,mid,dark,light);drawVoxelCube(w*.23,-h*.34,w*.22,h*.29,w*.1,mid,dark,light);
       ctx.fillStyle='#f4d9d2';ctx.fillRect(-w*.35,-h*.08,w*.23,h*.075);ctx.fillRect(w*.12,-h*.08,w*.23,h*.075);
       // Squared strawberry body with a shaded side face.
-      ctx.fillStyle=hide;ctx.fillRect(-w*.42,-h*.71,w*.84,h*.43);ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(w*.42,-h*.71);ctx.lineTo(w*.53,-h*.63);ctx.lineTo(w*.53,-h*.31);ctx.lineTo(w*.42,-h*.28);ctx.closePath();ctx.fill();
+      drawVoxelCube(0,-h*.71,w*.84,h*.43,w*.2,hide,dark,light);
       // Elephant ears frame the blocky head.
-      ctx.fillStyle=dark;ctx.fillRect(-w*.58,-h*.99,w*.27,h*.37);ctx.fillRect(w*.31,-h*.99,w*.27,h*.37);ctx.fillStyle='#ed7777';ctx.fillRect(-w*.55,-h*.96,w*.21,h*.30);ctx.fillRect(w*.34,-h*.96,w*.21,h*.30);ctx.fillStyle='#f39a91';ctx.fillRect(w*.39,-h*.94,w*.11,h*.24);
+      drawVoxelCube(-w*.45,-h*.99,w*.27,h*.37,w*.09,'#ed7777','#b83b45','#f39a91');drawVoxelCube(w*.45,-h*.99,w*.27,h*.37,w*.09,'#ed7777','#b83b45','#f39a91');ctx.fillStyle='#f39a91';ctx.fillRect(w*.39,-h*.94,w*.11,h*.24);
       // Block head under its leafy crown.
-      ctx.fillStyle=dark;ctx.fillRect(-w*.47,-h*.99,w*.94,h*.38);ctx.fillStyle=mid;ctx.fillRect(-w*.43,-h*.97,w*.82,h*.34);ctx.fillStyle=light;ctx.fillRect(-w*.4,-h*.97,w*.72,h*.055);
+      drawVoxelCube(0,-h*.99,w*.94,h*.38,w*.2,mid,dark,light);ctx.fillStyle=light;ctx.fillRect(-w*.4,-h*.92,w*.72,h*.045);
       // Small square eyes and a long, segmented elephant trunk.
       const eye=Math.max(2,w*.085);ctx.fillStyle='#17191a';ctx.fillRect(-w*.27,-h*.88,eye,eye);ctx.fillRect(w*.17,-h*.88,eye,eye);ctx.fillStyle='#fff5e9';ctx.fillRect(-w*.25,-h*.865,eye*.35,eye*.35);ctx.fillRect(w*.19,-h*.865,eye*.35,eye*.35);
-      ctx.fillStyle=dark;ctx.fillRect(-w*.045,-h*.78,w*.2,h*.39);ctx.fillStyle='#ed706f';ctx.fillRect(-w*.02,-h*.77,w*.15,h*.35);ctx.fillStyle='#f58a82';ctx.fillRect(w*.02,-h*.73,w*.09,h*.08);ctx.fillRect(w*.055,-h*.57,w*.19,h*.085);ctx.fillRect(w*.11,-h*.50,w*.17,h*.09);ctx.fillStyle='#b8323d';ctx.fillRect(w*.22,-h*.46,w*.07,h*.06);
+      drawVoxelCube(w*.05,-h*.78,w*.2,h*.34,w*.11,'#ed706f','#b8323d','#f58a82');drawVoxelCube(w*.15,-h*.50,w*.19,h*.09,w*.1,'#ed706f','#b8323d','#f58a82');drawVoxelCube(w*.23,-h*.43,w*.17,h*.09,w*.09,'#ed706f','#b8323d','#f58a82');
       // Mossy green patches grow across the top of the head.
       ctx.fillStyle='#879e2d';ctx.fillRect(-w*.38,-h*1.11,w*.76,h*.085);ctx.fillStyle='#a8bd3d';ctx.fillRect(-w*.3,-h*1.16,w*.22,h*.11);ctx.fillRect(-w*.02,-h*1.19,w*.25,h*.13);ctx.fillRect(w*.24,-h*1.14,w*.18,h*.09);ctx.fillStyle='#c2d44b';ctx.fillRect(-w*.26,-h*1.16,w*.13,h*.035);ctx.fillRect(w*.025,-h*1.19,w*.14,h*.04);ctx.fillRect(w*.27,-h*1.14,w*.1,h*.03);
       // A few square flecks give the red hide a low-resolution, voxel texture.
