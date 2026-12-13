@@ -66,7 +66,7 @@
   }
   ui.sound.onclick=()=>{state.sound=!state.sound;ui.sound.textContent=state.sound?'♪':'×';if(state.sound){if(state.active)music.play().catch(()=>{});}else{music.pause();}};
   const FOV=Math.PI/3, W=canvas.width,H=canvas.height;
-  const ceilingHeight=Math.floor(H/2),ceilingPixels=ctx.createImageData(W,ceilingHeight),ceilingTileSize=3.2,ceilingFocal=W/(2*Math.tan(FOV/2));
+  const ceilingHeight=Math.floor(H/2),floorHeight=H-ceilingHeight,ceilingPixels=ctx.createImageData(W,ceilingHeight),floorPixels=ctx.createImageData(W,floorHeight),ceilingTileSize=3.2,ceilingFocal=W/(2*Math.tan(FOV/2));
   const ceilingOffsets=Array.from({length:W},(_,x)=>(x/W-.5)*FOV);
   function drawCeiling(){
     const data=ceilingPixels.data,rayX=new Float32Array(W),rayY=new Float32Array(W),ca=Math.cos(state.angle),sa=Math.sin(state.angle);
@@ -81,11 +81,21 @@
     }
     ctx.putImageData(ceilingPixels,0,0);
   }
+  function drawWorldFloor(){
+    const data=floorPixels.data,rayX=new Float32Array(W),rayY=new Float32Array(W),ca=Math.cos(state.angle),sa=Math.sin(state.angle);
+    for(let x=0;x<W;x++){rayX[x]=ca*Math.cos(ceilingOffsets[x])-sa*Math.sin(ceilingOffsets[x]);rayY[x]=sa*Math.cos(ceilingOffsets[x])+ca*Math.sin(ceilingOffsets[x]);}
+    for(let y=0;y<floorHeight;y++){
+      const depth=Math.min(22,ceilingFocal/(y+1)),rowOffset=y*W*4;
+      for(let x=0;x<W;x++){
+        const wx=player.x+rayX[x]*depth,wy=player.y+rayY[x]*depth,gx=Math.floor(wx*18),gy=Math.floor(wy*18),noise=(((gx*17+gy*31)%5+5)%5-2)*2,lightY=depth/22,shade=-lightY*24+noise,i=rowOffset+x*4;
+        data[i]=Math.max(0,133+shade);data[i+1]=Math.max(0,122+shade);data[i+2]=Math.max(0,67+shade*.75);data[i+3]=255;
+      }
+    }
+    ctx.putImageData(floorPixels,0,ceilingHeight);
+  }
   function drawSideView(){if(!state.sideView)return;const c=ui.sideView, g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#263743');bg.addColorStop(1,'#131a1b');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle='rgba(205,224,225,.12)';for(let i=0;i<6;i++)g.fillRect(i*52+8,20,25,54);g.fillStyle='#4a4334';g.fillRect(0,112,w,38);g.fillStyle='#94805b';g.fillRect(0,110,w,3);g.fillStyle='#d5f36a';g.beginPath();g.ellipse(54,75,12,13,0,0,Math.PI*2);g.fill();g.fillStyle='#52664d';g.fillRect(44,88,20,21);g.fillStyle='#25251f';g.fillRect(45,106,8,12);g.fillRect(56,106,8,12);g.fillStyle='#c0aa77';g.fillRect(60,91,19,5);g.fillStyle='#151a18';g.fillRect(76,90,11,3);let n=0;for(const z of state.zombies){if(z.hp<=0||z.floor!==state.floor)continue;const forward=(z.x-player.x)*Math.cos(state.angle)+(z.y-player.y)*Math.sin(state.angle);if(forward<0)continue;const x=Math.max(100,Math.min(w-20,96+forward*24));g.fillStyle=z.hit?'#d27866':'#87906b';g.beginPath();g.ellipse(x,78,8,9,0,0,Math.PI*2);g.fill();g.fillRect(x-7,87,14,22);g.fillStyle='#141a16';g.fillRect(x-6,106,5,9);g.fillRect(x+2,106,5,9);n++;}g.fillStyle='#d5f36a';g.font='10px monospace';g.fillText(`SIDE CAMERA - FLOOR ${state.floor+1}`,10,14);}  function render(){
     const sky=ctx.createLinearGradient(0,0,0,H/2);sky.addColorStop(0,'#5d5839');sky.addColorStop(.62,'#777047');sky.addColorStop(1,'#928653');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);drawCeiling();
-    const floor=ctx.createLinearGradient(0,H/2,0,H);floor.addColorStop(0,'#93884b');floor.addColorStop(.55,'#81763c');floor.addColorStop(1,'#625a30');ctx.fillStyle=floor;ctx.fillRect(0,H/2,W,H/2);
-    // Receding carpet seams and broad ambient shadows ground the room.
-    ctx.strokeStyle='rgba(37,34,19,.17)';ctx.lineWidth=1;for(let i=1;i<11;i++){const y=H/2+(i*i)*2.1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}for(let x=60;x<W;x+=120){ctx.beginPath();ctx.moveTo(x,H/2);ctx.lineTo(W/2+(x-W/2)*4,H);ctx.stroke();}
+    drawWorldFloor();
     const depth=new Float32Array(W);
     for(let x=0;x<W;x+=1){const ray=state.angle+(x/W-.5)*FOV,rx=Math.cos(ray),ry=Math.sin(ray);let d=0,hitX=0,hitY=0;while(d<16){d+=.035;hitX=player.x+rx*d;hitY=player.y+ry*d;if(isWall(hitX,hitY))break;}d*=Math.cos(ray-state.angle);depth[x]=depth[x+1]=d;const h=Math.min(H,H/d*.72),top=(H-h)/2;
       let light=.66;for(const t of torches){const td=Math.hypot(hitX-t.x,hitY-t.y);light=Math.max(light,.9*Math.exp(-td*.7));}for(const c of chests)if(c.torch){const td=Math.hypot(hitX-c.x,hitY-c.y);light=Math.max(light,.75*Math.exp(-td*.95));}
