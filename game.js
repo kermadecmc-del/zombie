@@ -66,13 +66,23 @@
   }
   ui.sound.onclick=()=>{state.sound=!state.sound;ui.sound.textContent=state.sound?'♪':'×';if(state.sound){if(state.active)music.play().catch(()=>{});}else{music.pause();}};
   const FOV=Math.PI/3, W=canvas.width,H=canvas.height;
+  const ceilingHeight=Math.floor(H/2),ceilingPixels=ctx.createImageData(W,ceilingHeight),ceilingTileSize=3.2,ceilingFocal=W/(2*Math.tan(FOV/2));
+  const ceilingOffsets=Array.from({length:W},(_,x)=>(x/W-.5)*FOV);
+  function drawCeiling(){
+    const data=ceilingPixels.data,rayX=new Float32Array(W),rayY=new Float32Array(W),ca=Math.cos(state.angle),sa=Math.sin(state.angle);
+    for(let x=0;x<W;x++){rayX[x]=ca*Math.cos(ceilingOffsets[x])-sa*Math.sin(ceilingOffsets[x]);rayY[x]=sa*Math.cos(ceilingOffsets[x])+ca*Math.sin(ceilingOffsets[x]);}
+    for(let y=0;y<ceilingHeight;y++){
+      const depth=Math.min(22,ceilingFocal/(ceilingHeight-y)),rowOffset=y*W*4;
+      for(let x=0;x<W;x++){
+        const wx=player.x+rayX[x]*depth,wy=player.y+rayY[x]*depth,tx=Math.floor(wx/ceilingTileSize),ty=Math.floor(wy/ceilingTileSize),lx=wx-tx*ceilingTileSize,ly=wy-ty*ceilingTileSize;
+        const edge=Math.min(lx,ly,ceilingTileSize-lx,ceilingTileSize-ly),variation=((tx*17+ty*31)%7+7)%7,shade=variation*2-(edge<.055?27:0),px=(tx*13+ty*7)%5===0,light=px&&Math.abs(lx-ceilingTileSize/2)<.55&&Math.abs(ly-ceilingTileSize/2)<.38;
+        const i=rowOffset+x*4;if(light){data[i]=255;data[i+1]=251;data[i+2]=218;}else{const edgeShade=px&&Math.abs(lx-ceilingTileSize/2)<.64&&Math.abs(ly-ceilingTileSize/2)<.47?-36:0;data[i]=Math.max(0,104+shade+edgeShade);data[i+1]=Math.max(0,96+shade+edgeShade);data[i+2]=Math.max(0,55+shade+edgeShade);}data[i+3]=255;
+      }
+    }
+    ctx.putImageData(ceilingPixels,0,0);
+  }
   function drawSideView(){if(!state.sideView)return;const c=ui.sideView, g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#263743');bg.addColorStop(1,'#131a1b');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle='rgba(205,224,225,.12)';for(let i=0;i<6;i++)g.fillRect(i*52+8,20,25,54);g.fillStyle='#4a4334';g.fillRect(0,112,w,38);g.fillStyle='#94805b';g.fillRect(0,110,w,3);g.fillStyle='#d5f36a';g.beginPath();g.ellipse(54,75,12,13,0,0,Math.PI*2);g.fill();g.fillStyle='#52664d';g.fillRect(44,88,20,21);g.fillStyle='#25251f';g.fillRect(45,106,8,12);g.fillRect(56,106,8,12);g.fillStyle='#c0aa77';g.fillRect(60,91,19,5);g.fillStyle='#151a18';g.fillRect(76,90,11,3);let n=0;for(const z of state.zombies){if(z.hp<=0||z.floor!==state.floor)continue;const forward=(z.x-player.x)*Math.cos(state.angle)+(z.y-player.y)*Math.sin(state.angle);if(forward<0)continue;const x=Math.max(100,Math.min(w-20,96+forward*24));g.fillStyle=z.hit?'#d27866':'#87906b';g.beginPath();g.ellipse(x,78,8,9,0,0,Math.PI*2);g.fill();g.fillRect(x-7,87,14,22);g.fillStyle='#141a16';g.fillRect(x-6,106,5,9);g.fillRect(x+2,106,5,9);n++;}g.fillStyle='#d5f36a';g.font='10px monospace';g.fillText(`SIDE CAMERA - FLOOR ${state.floor+1}`,10,14);}  function render(){
-    const sky=ctx.createLinearGradient(0,0,0,H/2);sky.addColorStop(0,'#5d5839');sky.addColorStop(.62,'#777047');sky.addColorStop(1,'#928653');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);
-    // Broad, fixed ceiling tiles and recessed fluorescent panels recede into the room.
-    ctx.strokeStyle='rgba(43,39,23,.22)';ctx.lineWidth=1.5;
-    for(let row=0;row<=7;row++){const t=row/7,y=20+t*t*(H/2-30);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-    for(let col=-6;col<=6;col++){ctx.beginPath();ctx.moveTo(W/2+col*W*.2,0);ctx.lineTo(W/2+col*W*.11,H/2-8);ctx.stroke();}
-    for(let row=0;row<7;row++){const t=(row+.5)/7,y=20+t*t*(H/2-42),scale=1-t*.78,panelW=26+scale*62,panelH=9+scale*26,gap=48+scale*126;for(let x=-W;x<W*2;x+=gap){const px=x+(row%2)*gap/2,py=y,skew=panelW*.12;ctx.fillStyle='rgba(35,31,18,.48)';ctx.beginPath();ctx.moveTo(px-skew-3,py-3);ctx.lineTo(px+panelW-skew+2,py-3);ctx.lineTo(px+panelW+skew+2,py+panelH+3);ctx.lineTo(px+skew-3,py+panelH+3);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,251,215,.96)';ctx.beginPath();ctx.moveTo(px-skew,py);ctx.lineTo(px+panelW-skew,py);ctx.lineTo(px+panelW+skew,py+panelH);ctx.lineTo(px+skew,py+panelH);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,243,.46)';ctx.beginPath();ctx.moveTo(px-skew+3,py+2);ctx.lineTo(px+panelW-skew+3,py+2);ctx.lineTo(px+panelW+skew-3,py+panelH*.38);ctx.lineTo(px+skew+3,py+panelH*.38);ctx.closePath();ctx.fill();}}
+    const sky=ctx.createLinearGradient(0,0,0,H/2);sky.addColorStop(0,'#5d5839');sky.addColorStop(.62,'#777047');sky.addColorStop(1,'#928653');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);drawCeiling();
     const floor=ctx.createLinearGradient(0,H/2,0,H);floor.addColorStop(0,'#93884b');floor.addColorStop(.55,'#81763c');floor.addColorStop(1,'#625a30');ctx.fillStyle=floor;ctx.fillRect(0,H/2,W,H/2);
     // Receding carpet seams and broad ambient shadows ground the room.
     ctx.strokeStyle='rgba(37,34,19,.17)';ctx.lineWidth=1;for(let i=1;i<11;i++){const y=H/2+(i*i)*2.1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}for(let x=60;x<W;x+=120){ctx.beginPath();ctx.moveTo(x,H/2);ctx.lineTo(W/2+(x-W/2)*4,H);ctx.stroke();}
